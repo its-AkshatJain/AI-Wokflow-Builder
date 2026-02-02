@@ -1,0 +1,23 @@
+---
+description: Hard guardrails from REQUIREMENTS.md (always apply)
+alwaysApply: true
+---
+
+# Workflow Builder Non‑Negotiables (Read First)
+
+- **Tech stack is fixed**: Next.js App Router + TypeScript (strict) + Postgres + Prisma + Clerk + tRPC + TanStack Query + Zod + Zustand + React Flow + Trigger.dev + Transloadit + Upstash.
+- **Execution must be Trigger.dev-only**:
+  - Use `triggerAndWait()` for orchestration and `wait.forToken()` for webhook-driven providers.
+  - **No polling** anywhere (UI or backend). Real-time is via **Trigger.dev Realtime (WebSockets)**.
+- **Nodes are black boxes**:
+  - Every node has **Zod input schema** + **Zod output schema**.
+  - Node internals are opaque; communication is **schema-only** (validated IO), no shared state.
+- **Provider fallback is required by design**:
+  - Nodes that call external APIs must be written so they can support multiple providers with config-driven order, per-provider timeout, retries, and **record provider attempts + final success**.
+- **Config-driven node system is mandatory**:
+  - **One config file per node type** is the single source of truth for UI controls, connectors/handles, Zod schemas, execution wiring, and credits.
+  - **Connector–setting parity is strict**: every UI-configurable input must also be connectable; no UI-only params.
+  - “Advanced settings” inputs must be collapsible; when collapsed, advanced connectors are hidden.
+- **Exactly 10 node types only** (no more, no fewer). Do not introduce extra node types.
+- **Media policy**: all uploads/transforms/CDN delivery must use **Transloadit** (do not add alternative storage/processing).
+- **Credits system is required**: estimate before run, block if insufficient, settle actuals after run, immutable ledger.

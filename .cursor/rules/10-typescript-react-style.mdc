@@ -1,0 +1,44 @@
+---
+description: TypeScript + React coding standards (components, naming, structure)
+globs: **/*.{ts,tsx}
+alwaysApply: false
+---
+
+# TypeScript + React Standards
+
+- **TypeScript-only** for new code. Keep strict typing; avoid `any` and unsafe casts.
+- **Prefer `interface` over `type`** for object shapes, especially component props.
+- **Components**: functional components only (no classes).
+- **Props**: always define `interface XProps` and type the component explicitly.
+- **File order**:
+  - imports
+  - types/interfaces
+  - constants
+  - exported component(s)
+  - subcomponents
+  - helper functions
+- **Naming**:
+  - Components: `PascalCase` (`WorkflowCanvas.tsx`)
+  - Variables/functions: `camelCase`
+  - Booleans: prefix with `is/has/should/can` (e.g. `isLoading`, `hasError`)
+  - Directories: `kebab-case`
+- **React performance**:
+  - Use `useMemo`/`useCallback` only when it prevents re-renders or expensive work.
+  - Avoid unnecessary state; keep state close to usage; use Zustand for shared editor state.
+- **UI stack alignment**:
+  - Prefer **shadcn/ui + Tailwind** (do not introduce Reactstrap/Bootstrap patterns unless already present in the repo).
+
+## Constants & Utilities
+
+- **No hardcoded strings**: Use `src/constants/` for all user-facing text, API endpoints, query keys.
+  - `MESSAGES` for success/error/label strings
+  - `API_ENDPOINTS` for API URLs
+  - `QUERY_KEYS` for React Query/tRPC keys
+- **Extract reusable logic**: Create utility functions in `src/lib/utils/` instead of duplicating code.
+- See `15-code-organization-patterns.mdc` for detailed patterns.
+
+## User Feedback
+
+- **Toast for notifications**: Use `toastSuccess`/`toastError` from `@/components/ui/Toast`.
+- **Modal for confirmations**: Use `Modal` from `@/components/ui/Modal` for destructive actions.
+- **Spinner for loading**: Use `Spinner` from `@/components/ui/Spinner` for loading states.

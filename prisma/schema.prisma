@@ -1,0 +1,182 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Workflow {
+  id        String   @id @default(cuid())
+  name      String   @default("untitled")
+  ownerId   String?  // optional until Clerk wiring is added
+
+  // React Flow graph snapshot
+  nodes     Json
+  edges     Json
+  viewport  Json
+
+  schemaVer Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  runs      WorkflowRun[]
+
+  @@index([ownerId])
+  @@index([updatedAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Execution Tracking Models
+// ─────────────────────────────────────────────────────────────────────────────
+
+model WorkflowRun {
+  id          String    @id @default(cuid())
+  workflowId  String
+  workflow    Workflow  @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  // Execution status: pending, running, completed, failed, cancelled, partial
+  status      String    @default("pending")
+
+  // Trigger scope: "full" (all nodes), "selected" (multiple nodes), "single" (one node)
+  triggerScope String   @default("full")
+  
+  // Node IDs that were selected for execution (JSON array)
+  // Empty for "full" runs, contains node IDs for "selected" and "single" runs
+  triggerNodeIds Json   @default("[]")
+
+  // Trigger.dev run ID for tracking
+  triggerId   String?
+
+  // Timing
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  // Aggregated metrics
+  totalCredits Int      @default(0)
+
+  // Relations
+  nodeRuns    NodeRun[]
+
+  @@index([workflowId])
+  @@index([status])
+  @@index([startedAt])
+}
+
+model NodeRun {
+  id          String      @id @default(cuid())
+  runId       String
+  run         WorkflowRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  // Node identification
+  nodeId      String      // ID of the node in the workflow graph
+  nodeType    String      // Type of node (llm, image-gen, etc.)
+
+  // Execution status: pending, running, completed, failed, skipped
+  status      String      @default("pending")
+
+  // Input/output data (JSON)
+  inputs      Json?
+  outputs     Json?
+
+  // Error information
+  error       String?
+
+  // Credits used by this node
+  creditsUsed Int         @default(0)
+
+  // Timing
+  startedAt   DateTime    @default(now())
+  completedAt DateTime?
+  durationMs  Int?
+
+  // Relations
+  attempts    ProviderAttempt[]
+
+  @@index([runId])
+  @@index([nodeId])
+  @@index([status])
+}
+
+model ProviderAttempt {
+  id          String   @id @default(cuid())
+  nodeRunId   String
+  nodeRun     NodeRun  @relation(fields: [nodeRunId], references: [id], onDelete: Cascade)
+
+  // Provider identification
+  providerId  String   // ID of the provider (openrouter, seedream, etc.)
+  providerName String  // Human-readable name
+
+  // Attempt result
+  success     Boolean
+  error       String?
+
+  // Timing
+  durationMs  Int
+  createdAt   DateTime @default(now())
+
+  @@index([nodeRunId])
+  @@index([providerId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Credits System Models
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * User credit account - tracks current balance.
+ * Conversion rate: 1,000,000 credits = $1.00 provider cost
+ */
+model CreditAccount {
+  id        String   @id @default(cuid())
+  userId    String   @unique  // Clerk user ID
+  
+  // Current balance in credits (1M credits = $1)
+  balance   Int      @default(0)
+  
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  ledger    CreditLedger[]
+  
+  @@index([userId])
+}
+
+/**
+ * Immutable credit ledger - records all credit changes.
+ * Each entry represents a credit transaction with reason and context.
+ */
+model CreditLedger {
+  id            String   @id @default(cuid())
+  
+  // Account reference
+  accountId     String
+  account       CreditAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  
+  // Transaction details
+  amount        Int      // +/- credits (positive = credit, negative = debit)
+  balanceAfter  Int      // Balance after this transaction (for audit trail)
+  
+  // Reason for transaction
+  // Values: "workflow_run", "node_run", "refund", "purchase", "adjustment", "bonus"
+  reason        String
+  description   String?  // Human-readable description
+  
+  // Associated execution (optional)
+  workflowRunId String?
+  nodeRunId     String?
+  
+  // Estimated vs actual tracking
+  estimatedAmount Int?   // Original estimate (for comparison)
+  
+  // Timestamp
+  createdAt     DateTime @default(now())
+  
+  @@index([accountId])
+  @@index([workflowRunId])
+  @@index([reason])
+  @@index([createdAt])
+}

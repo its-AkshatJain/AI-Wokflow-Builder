@@ -1,0 +1,218 @@
+---
+description: Code organization patterns (constants, utils, UI feedback, state handling)
+globs: src/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Code Organization Patterns
+
+## Constants (No Hardcoded Strings)
+
+- **Never hardcode strings** for messages, API endpoints, query keys, or configuration values.
+- Use centralized constants in `src/constants/`:
+  - `api.ts` — API endpoints (`API_ENDPOINTS`)
+  - `messages.ts` — User-facing messages (`MESSAGES.success.*`, `MESSAGES.error.*`, `MESSAGES.labels.*`)
+  - `query-keys.ts` — React Query / tRPC cache keys (`QUERY_KEYS`)
+  - `limits.ts` — Application limits (`MAX_NODES_PER_WORKFLOW`, etc.)
+  - `app.ts` — App metadata (`APP_NAME`, `APP_VERSION`)
+
+### Usage Examples
+
+```typescript
+// ❌ Bad: Hardcoded strings
+showToast({ title: "Workflow saved", type: "success" });
+fetch("/api/workflows");
+queryClient.invalidateQueries(["workflows"]);
+
+// ✅ Good: Use constants
+import { MESSAGES } from "@/constants/messages";
+import { API_ENDPOINTS } from "@/constants/api";
+import { QUERY_KEYS } from "@/constants/query-keys";
+
+showToast({ title: MESSAGES.success.workflowSaved, type: "success" });
+fetch(API_ENDPOINTS.WORKFLOWS);
+queryClient.invalidateQueries(QUERY_KEYS.workflows);
+```
+
+### Adding New Constants
+
+1. Identify the domain (messages, api, limits, etc.)
+2. Add to the appropriate file in `src/constants/`
+3. Use `as const` for type safety
+4. Export with descriptive names
+
+---
+
+## Utility Functions
+
+- **Extract reusable logic** into utility functions in `src/lib/utils/`.
+- Organize utils by domain:
+  - `id.ts` — ID generation (`createNodeId`, `createEdgeId`, `createId`)
+  - `date.ts` — Date formatting (`formatUtcTimestamp`, `formatRelativeTime`)
+  - `url.ts` — URL helpers (`getBaseUrl`, `buildApiUrl`)
+  - `position.ts` — Position calculations for nodes/canvas
+
+### Utility Guidelines
+
+1. **Pure functions preferred**: No side effects, same input = same output.
+2. **Type everything**: Explicit input/output types, no `any`.
+3. **Document edge cases**: JSDoc comments for non-obvious behavior.
+4. **Single responsibility**: One function = one purpose.
+
+```typescript
+// ✅ Good utility pattern
+/**
+ * Format a date as a relative time string (e.g., "2 hours ago").
+ */
+export function formatRelativeTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  // ...implementation
+}
+```
+
+---
+
+## Loading & Error State Handling
+
+- **Always handle loading, error, and empty states** in data-fetching components.
+- Use the `Spinner` component from `@/components/ui/Spinner` for loading states.
+- Provide meaningful error messages using `MESSAGES.error.*`.
+
+### Pattern for Data Fetching
+
+```typescript
+function WorkflowList() {
+  const { data, isLoading, error } = useQuery(...);
+
+  // Loading state
+  if (isLoading) {
+    return <LoadingState message={MESSAGES.labels.loadingWorkflows} />;
+  }
+
+  // Error state
+  if (error) {
+    return <ErrorState message={MESSAGES.error.workflowLoadFailed} />;
+  }
+
+  // Empty state
+  if (!data?.length) {
+    return <EmptyState message="No workflows yet" />;
+  }
+
+  // Success state
+  return <WorkflowGrid workflows={data} />;
+}
+```
+
+### Loading State Components
+
+- Use `loading.tsx` files in route directories for route-level loading.
+- Use inline loading indicators for component-level loading.
+- Show loading feedback on buttons during async actions:
+
+```typescript
+<button disabled={isPending}>
+  {isPending ? MESSAGES.labels.saving : "Save"}
+</button>
+```
+
+---
+
+## Toast Notifications
+
+- **Use `showToast` / `toastSuccess` / `toastError`** from `@/components/ui/Toast` for user feedback.
+- Use `MESSAGES` constants for toast titles.
+
+### When to Show Toasts
+
+| Action | Success Toast | Error Toast |
+|--------|--------------|-------------|
+| Create | ✅ | ✅ |
+| Update/Save | ✅ | ✅ |
+| Delete | ✅ | ✅ |
+| Load/Fetch | ❌ (silent) | ✅ |
+
+### Toast Patterns
+
+```typescript
+import { toastSuccess, toastError } from "@/components/ui/Toast";
+import { MESSAGES } from "@/constants/messages";
+
+// On success
+toastSuccess(MESSAGES.success.workflowSaved);
+
+// On error (include description for debugging)
+toastError(MESSAGES.error.workflowSaveFailed, error.message);
+
+// With try/catch
+async function handleSave() {
+  try {
+    await saveWorkflow();
+    toastSuccess(MESSAGES.success.workflowSaved);
+  } catch (err) {
+    toastError(MESSAGES.error.workflowSaveFailed, err instanceof Error ? err.message : undefined);
+  }
+}
+```
+
+---
+
+## Modal Dialogs
+
+- **Use `Modal` from `@/components/ui/Modal`** for confirmations and dialogs.
+- Use modals for destructive actions (delete) and important confirmations.
+
+### Modal Patterns
+
+```typescript
+import { Modal } from "@/components/ui/Modal";
+import { MESSAGES } from "@/constants/messages";
+
+function DeleteWorkflowModal({ workflow, open, onClose, onConfirm, isDeleting }) {
+  return (
+    <Modal
+      open={open}
+      title="Delete Workflow"
+      description={MESSAGES.confirm.deleteWorkflow(workflow.name)}
+      primaryActionText={isDeleting ? MESSAGES.labels.deleting : "Delete"}
+      primaryActionVariant="danger"
+      primaryActionLoading={isDeleting}
+      onPrimaryAction={onConfirm}
+      secondaryActionText="Cancel"
+      onSecondaryAction={onClose}
+      onClose={onClose}
+    />
+  );
+}
+```
+
+### When to Use Modals
+
+- ✅ Destructive actions (delete, discard changes)
+- ✅ Important confirmations (unsaved changes warning)
+- ✅ Complex input forms (settings, node config)
+- ❌ Simple alerts (use toast instead)
+- ❌ Inline editing (use inline forms)
+
+---
+
+## Error Boundary & Not Found
+
+- Use `error.tsx` in route directories for route-level error boundaries.
+- Use `not-found.tsx` for 404 states.
+- Provide "retry" or "go back" actions in error states.
+
+---
+
+## Summary Checklist
+
+Before committing, verify:
+- [ ] No hardcoded user-facing strings (use `MESSAGES`)
+- [ ] No hardcoded API URLs (use `API_ENDPOINTS`)
+- [ ] No hardcoded query keys (use `QUERY_KEYS`)
+- [ ] Loading states show `Spinner` or skeleton
+- [ ] Error states show meaningful messages
+- [ ] Success actions show toast notifications
+- [ ] Destructive actions use confirmation modals
+- [ ] Reusable logic is in `src/lib/utils/`

@@ -1,0 +1,20 @@
+---
+description: Trigger.dev execution patterns (fallback, wait tokens, realtime, durability)
+globs: trigger/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Trigger.dev Runtime Rules
+
+- **Orchestration**:
+  - Orchestrator runs a deterministic DAG schedule (topological order), executing ready nodes in parallel when possible.
+  - Use Trigger.dev primitives (`triggerAndWait` / batch equivalents). Avoid “naive” long waits that burn compute.
+- **Webhook-driven waits**:
+  - External async providers must use `wait.forToken()` patterns; the provider calls the token webhook to resume.
+  - **No custom Next.js webhook endpoints** when Trigger.dev can handle resumption.
+- **Provider fallback chain**:
+  - Provider order/timeouts/retries must be config-driven.
+  - Record each provider attempt (success/failure + reason + timing) for history/observability.
+  - Output schema must remain consistent across providers.
+- **Validation**:
+  - Validate inputs and outputs with Zod at task boundaries (fail fast with actionable errors).

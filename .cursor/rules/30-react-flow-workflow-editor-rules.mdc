@@ -1,0 +1,36 @@
+---
+description: React Flow workflow editor rules (typed edges, handles, UX requirements)
+globs: src/app/workflow/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Workflow Editor (React Flow) Rules
+
+- **Typed connections are mandatory**:
+  - Only allow type-compatible edges (Text→Text, Image→Image, Number→Number, etc.).
+  - Invalid connections must be blocked with clear UX feedback.
+  - Cycles must be detected and disallowed.
+- **Connector–setting parity**:
+  - Every node UI input must correspond to a connectable handle for that same parameter.
+  - Handles must be placed adjacent to their labels inside the node UI.
+  - Advanced inputs must live under a collapsible “Advanced Settings” section; when collapsed, advanced handles are hidden.
+- **Editor UX non-negotiables**:
+  - Undo/redo must capture all canvas operations (add/move/delete/connect/disconnect/config edits/paste).
+  - Keyboard shortcuts must work reliably and integrate with undo/redo.
+  - Viewport state should be persisted and restored.
+- **Performance**:
+  - Avoid unnecessary re-renders (memoize node components and callbacks where it materially helps).
+  - Keep React Flow state minimal; store canonical graph/editor state in Zustand or domain model, not ad-hoc component state.
+
+## Editor User Feedback
+
+- **Save operations**: Show `toastSuccess(MESSAGES.success.workflowSaved)` on successful save.
+- **Connection errors**: Show `toastError` when invalid connections are attempted.
+- **Delete confirmations**: Use `Modal` for node/workflow deletion with `MESSAGES.confirm.*`.
+- **Loading workflow**: Show `loading.tsx` skeleton while workflow data loads.
+
+## Editor Utilities
+
+- Use `src/lib/utils/id.ts` for ID generation (`createNodeId`, `createEdgeId`).
+- Use `src/lib/utils/position.ts` for node positioning calculations.
+- Use `src/constants/limits.ts` for validation (`MAX_NODES_PER_WORKFLOW`).

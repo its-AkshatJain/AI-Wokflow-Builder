@@ -1,0 +1,58 @@
+---
+description: Next.js App Router conventions (routes, server/client boundaries)
+globs: src/app/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Next.js (App Router) Conventions
+
+- Default to **Server Components**; only add `"use client"` when needed (state, effects, browser APIs, React Flow canvas).
+- Keep **route handlers** (`route.ts`) small: validate input, call server logic, return typed responses.
+- Prefer colocating route-specific UI under `src/app/...` and keeping reusable logic in `src/` modules (e.g. `src/workflows/`, `src/stores/`).
+- Avoid direct DB access in client components; server-only code must not import client-only modules.
+- Do not add polling-based data fetching; use subscriptions/realtime where required (Trigger.dev Realtime for execution UI).
+
+## Loading & Error States
+
+- **Use `loading.tsx`** in route directories for route-level Suspense boundaries.
+- **Use `error.tsx`** for route-level error boundaries with recovery UI.
+- **Use `not-found.tsx`** for 404 states with navigation back.
+
+### Data Fetching Pattern
+
+Always handle all states in data-fetching components:
+
+```typescript
+// ✅ Required state handling
+if (isLoading) return <LoadingState />;
+if (error) return <ErrorState message={MESSAGES.error.workflowLoadFailed} />;
+if (!data?.length) return <EmptyState />;
+return <SuccessUI data={data} />;
+```
+
+## User Feedback Integration
+
+- **Success actions**: Show toast via `toastSuccess(MESSAGES.success.*)`.
+- **Failed actions**: Show toast via `toastError(MESSAGES.error.*, errorDetails)`.
+- **Destructive actions**: Require confirmation via `Modal` before executing.
+- **Async buttons**: Show loading state (`isPending ? MESSAGES.labels.saving : "Save"`).
+
+## API Route Handlers
+
+```typescript
+// route.ts pattern
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const validated = schema.parse(body);
+    const result = await doWork(validated);
+    return NextResponse.json(result);
+  } catch (error) {
+    // Use constants for error responses
+    if (error instanceof ZodError) {
+      return NextResponse.json({ error: MESSAGES.error.invalidInput }, { status: 400 });
+    }
+    return NextResponse.json({ error: MESSAGES.error.unknownError }, { status: 500 });
+  }
+}
+```
