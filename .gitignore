@@ -50,3 +50,6 @@ next-env.d.ts
 
 # Project requirements (private)
 REQUIREMENTS.md
+
+.vercel
+.env*.local
