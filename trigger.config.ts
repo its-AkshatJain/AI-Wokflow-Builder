@@ -2,7 +2,7 @@ import { defineConfig } from "@trigger.dev/sdk";
 import { ffmpeg } from "@trigger.dev/build/extensions/core";
 
 export default defineConfig({
-  project: "proj_tthzqasjyzkyrkasdpwv",
+  project: "proj_wdxzfhzgsounoncwxfrz",
   runtime: "node",
   logLevel: "log",
   maxDuration: 300, // 5 minutes max per task
