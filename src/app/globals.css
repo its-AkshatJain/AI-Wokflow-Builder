@@ -63,11 +63,22 @@
   --color-border: var(--border);
   --color-border-hover: var(--border-hover);
 
+  /* WorkflowX Colors */
+  --color-workflowx-bg-primary: #0a0a0a;
+  --color-workflowx-bg-secondary: #141414;
+  --color-workflowx-bg-tertiary: #1a1a1a;
+  --color-workflowx-border: #2a2a2a;
+  --color-workflowx-text-primary: #ffffff;
+  --color-workflowx-text-secondary: #a0a0a0;
+  --color-workflowx-accent: #6366f1;
+  --color-workflowx-accent-hover: #818cf8;
+
   /* Back-compat tokens (optional) */
   --color-background: var(--bg-primary);
   --color-foreground: var(--text-primary);
 
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui;
+  --font-display: var(--font-space-grotesk), sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 

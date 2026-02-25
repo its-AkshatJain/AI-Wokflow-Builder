@@ -244,13 +244,13 @@ export function Sidebar(props: SidebarProps) {
             title={props.open ? "Close sidebar" : "Open sidebar"}
             onClick={() => props.onOpenChange(!props.open)}
             className={[
-              "h-10 w-10 rounded-xl border grid place-items-center shadow-[var(--shadow-sm)] transition-colors",
+              "h-10 w-10 rounded-xl border grid place-items-center shadow-[var(--shadow-sm)] transition-all duration-300",
               props.open
-                ? "border-[color:var(--accent-soft)] bg-[color:var(--accent)] text-[color:var(--accent-ink)]"
+                ? "border-text-primary bg-text-primary text-bg-primary"
                 : "border-border bg-bg-tertiary text-text-primary hover:bg-bg-secondary",
             ].join(" ")}
           >
-            <Box className="h-4 w-4" />
+            <span className="text-sm font-bold font-display">X</span>
           </button>
 
           <div className="mt-2 flex flex-col gap-2">
@@ -340,14 +340,17 @@ export function Sidebar(props: SidebarProps) {
                 <button
                   type="button"
                   onClick={() => props.onOpenChange(false)}
-                  className="text-left"
+                  className="flex items-center gap-2 group"
                   title="Close sidebar"
                 >
-                  <div className="text-sm font-semibold">
-                    {props.section === "workflows" ? "Workflows" : "Node Palette"}
+                  <div className="w-8 h-8 bg-text-primary rounded-lg flex items-center justify-center transition-transform group-hover:scale-105">
+                    <span className="text-bg-primary text-sm font-bold font-display">X</span>
                   </div>
-                  <div className="text-[11px] text-text-secondary">
-                    {props.section === "workflows" ? "Open or create" : "Drag to canvas"}
+                  <div className="text-left">
+                    <div className="text-sm font-bold text-text-primary font-display tracking-tight">WorkflowX</div>
+                    <div className="text-[10px] text-text-secondary font-medium uppercase tracking-wider opacity-60">
+                      {props.section === "workflows" ? "Workflows" : "Node Palette"}
+                    </div>
                   </div>
                 </button>
                 <button

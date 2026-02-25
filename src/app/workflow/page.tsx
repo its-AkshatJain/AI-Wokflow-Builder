@@ -16,7 +16,7 @@ import { MESSAGES } from "@src/constants/messages";
 export default function WorkflowsListPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarSection, setSidebarSection] = useState<SidebarSection>("workflows");
   
   // Delete confirmation modal state

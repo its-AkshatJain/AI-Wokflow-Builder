@@ -39,7 +39,7 @@ export default function WorkflowBuilderPage() {
   const params = useParams();
   const workflowId = toStringParam((params as Record<string, string | string[] | undefined>)["id"]);
 
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarSection, setSidebarSection] = useState<SidebarSection>("palette");
 
   const [workflowName, setWorkflowName] = useState<string>(MESSAGES.labels.untitled);
@@ -62,9 +62,9 @@ export default function WorkflowBuilderPage() {
   const skipNextAutosaveRef = useRef(false);
   const hydratedWorkflowIdRef = useRef<string | null>(null);
 
-  // Adjust sidebar on mount based on screen width
+  // Adjust sidebar on mount - user requested closed by default
   useEffect(() => {
-    setSidebarOpen(window.innerWidth >= 768);
+    setSidebarOpen(false);
   }, []);
 
   // Create workflow mutation

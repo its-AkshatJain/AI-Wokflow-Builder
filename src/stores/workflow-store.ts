@@ -540,7 +540,7 @@ export const useWorkflowStore = create<WorkflowStore>()(
       })),
     }),
     {
-      name: "weavy-workflow-storage",
+      name: "workflowx-workflow-storage",
       partialize: (state) => ({
         nodes: state.nodes,
         edges: state.edges,
